@@ -48,6 +48,26 @@ uv run ruff check
 uv run pytest
 ```
 
+## Run both applications together
+
+From the monorepo root:
+
+```bash
+npm install
+npm run dev
+```
+
+This starts the frontend (Next.js, `http://localhost:3000`) and backend (FastAPI/Uvicorn, `http://127.0.0.1:8000`) together using [`concurrently`](https://github.com/open-cli-tools/concurrently), with distinct prefixed output for each process.
+
+Individual applications:
+
+```bash
+npm run dev:frontend   # frontend only
+npm run dev:backend    # backend only
+```
+
+The root `package.json` only contains these development commands and `concurrently`; frontend and backend dependencies remain in their own `package.json` / `uv.lock` and are not installed at the root.
+
 ## CI/CD
 
 GitHub Actions workflows live in `.github/workflows/`:

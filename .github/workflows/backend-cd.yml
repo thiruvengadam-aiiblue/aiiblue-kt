@@ -1,20 +1,20 @@
-name: Backend CD
+name: Deployment Foundation
 
 on:
   workflow_run:
-    workflows: [Backend CI]
+    workflows: [Backend CI, Frontend CI]
     branches: [dev, main]
     types: [completed]
+  workflow_dispatch:
 
 jobs:
-  deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+  deployment-readiness:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy to staging
-        if: ${{ github.event.workflow_run.head_branch == 'dev' }}
-        run: curl -X POST ${{ secrets.RENDER_STAGING_DEPLOY_HOOK_URL }}
-
-      - name: Deploy to production
-        if: ${{ github.event.workflow_run.head_branch == 'main' }}
-        run: curl -X POST ${{ secrets.RENDER_PRODUCTION_DEPLOY_HOOK_URL }}
+      - name: Report deployment readiness
+        run: |
+          echo "CI foundation ready."
+          echo "Internal deployment target is not configured; add company infrastructure steps here."

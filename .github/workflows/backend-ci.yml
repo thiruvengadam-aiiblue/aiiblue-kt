@@ -19,17 +19,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup uv and Python
-        uses: astral-sh/setup-uv@v3
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          version-file: backend/.python-version
-          enable-cache: true
+          python-version: "3.14"
 
-      - name: Sync dependencies
-        run: uv sync --frozen --only-group dev
+      - name: Install dependencies
+        run: |
+          python -m venv .venv
+          source .venv/bin/activate
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
 
       - name: Ruff
-        run: uv run ruff check
+        run: |
+          source .venv/bin/activate
+          ruff check .
 
       - name: Tests
-        run: uv run pytest
+        run: |
+          source .venv/bin/activate
+          pytest

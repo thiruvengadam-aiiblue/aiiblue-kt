@@ -7,8 +7,12 @@ node_modules/
 .next/
 out/
 build/
+dist/
+*.tsbuildinfo
 
-# Frontend environment files (do not ignore .env.example)
+# Environment files (do not ignore .env.example)
+.env.*
+!.env.example
 frontend/.env
 .env.local
 .env.development.local
@@ -32,8 +36,12 @@ env/
 .pytest_cache/
 .ruff_cache/
 .coverage
+.coverage.*
+coverage.xml
+*.cover
 coverage/
 htmlcov/
+.nyc_output/
 
 # Backend environment files (do not ignore .env.example)
 backend/.env
@@ -51,8 +59,12 @@ backend/.env
 # OS
 .DS_Store
 Thumbs.db
+desktop.ini
 
 # Temporary
 *.log
+logs/
 tmp/
 temp/
+*.tmp
+*.temp
