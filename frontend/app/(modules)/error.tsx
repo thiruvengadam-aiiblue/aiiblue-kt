@@ -1,0 +1,56 @@
+'use client';
+
+import Link from 'next/link';
+import { Logo } from '@/components/layout/logo';
+import { Button } from '@/components/ui/button';
+
+export default function Error({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  if (process.env.NODE_ENV === 'development') {
+    console.error(error);
+  }
+
+  return (
+    <div className="flex flex-col items-center justify-center min-h-dvh gap-6 p-4 sm:p-6 lg:p-8">
+      <style>
+        {`
+          @keyframes aiiFadeIn {
+            from {
+              opacity: 0;
+              transform: translateY(6px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+        `}
+      </style>
+      <span className="animate-[aiiFadeIn_500ms_ease-out_forwards]">
+        <Logo />
+      </span>
+      <h2 className="animate-[aiiFadeIn_500ms_ease-out_forwards] delay-100 text-xl font-semibold text-foreground">
+        Something went wrong
+      </h2>
+      <p className="animate-[aiiFadeIn_500ms_ease-out_forwards] delay-200 text-muted-foreground text-center max-w-sm sm:max-w-md">
+        An unexpected error occurred while loading this page.
+      </p>
+      <div className="animate-[aiiFadeIn_500ms_ease-out_forwards] delay-300 flex flex-col sm:flex-row gap-3 sm:gap-4 mt-6">
+        <Button variant="primary" onClick={() => reset()}>
+          Try again
+        </Button>
+        <Link
+          href="/dashboard"
+          className="text-sm underline underline-offset-4 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          Go to Dashboard
+        </Link>
+      </div>
+    </div>
+  );
+}

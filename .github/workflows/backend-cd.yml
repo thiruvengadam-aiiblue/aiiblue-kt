@@ -1,0 +1,20 @@
+name: Backend CD
+
+on:
+  workflow_run:
+    workflows: [Backend CI]
+    branches: [dev, main]
+    types: [completed]
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to staging
+        if: ${{ github.event.workflow_run.head_branch == 'dev' }}
+        run: curl -X POST ${{ secrets.RENDER_STAGING_DEPLOY_HOOK_URL }}
+
+      - name: Deploy to production
+        if: ${{ github.event.workflow_run.head_branch == 'main' }}
+        run: curl -X POST ${{ secrets.RENDER_PRODUCTION_DEPLOY_HOOK_URL }}
