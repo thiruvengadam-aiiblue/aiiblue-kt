@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from scalar_fastapi import add_scalar_reference
 
+from app.api.openapi import configure_openapi
 from app.api.router import api_router
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
@@ -36,10 +37,16 @@ app.add_middleware(
     allow_origins=settings.cors_origins_list,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["*"],
+    allow_headers=[
+        "Accept",
+        "Authorization",
+        "Content-Type",
+        settings.csrf_header_name,
+    ],
 )
 
 register_exception_handlers(app)
+configure_openapi(app)
 
 app.include_router(api_router)
 
@@ -47,6 +54,10 @@ add_scalar_reference(
     app,
     route="/reference",
     title=f"{settings.app_name} API Reference",
+    expand_all_responses=True,
+    # Authentication persistence is for local API testing only. The HttpOnly
+    # session cookie stays managed by the browser and is never persisted here.
+    persist_auth=settings.environment == "development",
 )
 
 

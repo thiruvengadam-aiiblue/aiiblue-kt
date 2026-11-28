@@ -23,7 +23,8 @@ describe('Button', () => {
 
     const button = screen.getByRole('button', { name: 'Delete' });
 
-    expect(button.className).toContain('bg-red-600');
+    expect(button.className).toContain('bg-danger');
+    expect(button.className).toContain('hover:bg-danger-hover');
     expect(button.className).toContain('h-12');
   });
 
@@ -96,39 +97,21 @@ describe('Button', () => {
     );
   });
 
-  it('uses light theme text, background, and border tokens', () => {
+  it('uses semantic text, background, and border tokens', () => {
     render(
       <div>
         <Button>Primary</Button>
-        <Button variant="outline">
-          Outline
-        </Button>
+        <Button variant="outline">Outline</Button>
       </div>,
     );
 
     const primary = screen.getByRole('button', { name: 'Primary' });
     const outline = screen.getByRole('button', { name: 'Outline' });
 
-    expect(primary.className).toContain('bg-foreground');
-    expect(primary.className).toContain('text-background');
-    expect(outline.className).toContain('border-black/[.08]');
-  });
-
-  it('uses dark theme text, background, and border tokens', () => {
-    render(
-      <div className="dark">
-        <Button>Primary</Button>
-        <Button variant="outline">
-          Outline
-        </Button>
-      </div>,
-    );
-
-    const primary = screen.getByRole('button', { name: 'Primary' });
-    const outline = screen.getByRole('button', { name: 'Outline' });
-
-    expect(primary.className).toContain('dark:bg-background');
-    expect(primary.className).toContain('dark:text-foreground');
-    expect(outline.className).toContain('dark:border-white/[.145]');
+    expect(primary.className).toContain('bg-primary');
+    expect(primary.className).toContain('text-primary-foreground');
+    expect(primary.className).toContain('hover:bg-primary-pressed');
+    expect(outline.className).toContain('border-border');
+    expect(outline.className).toContain('hover:bg-muted');
   });
 });

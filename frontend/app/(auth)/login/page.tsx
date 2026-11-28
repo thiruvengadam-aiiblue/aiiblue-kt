@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { createMetadata } from "@/lib/seo/seo";
+import { LoginForm } from "@/features/auth";
 
 export const metadata: Metadata = createMetadata({
   title: "Login",
@@ -8,5 +9,5 @@ export const metadata: Metadata = createMetadata({
 });
 
 export default function LoginPage() {
-  return null;
+  return <LoginForm />;
 }

@@ -2,265 +2,236 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, Bell, ChevronDown, LogOut, User, Settings } from 'lucide-react';
-import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
+import {
+  ChevronDown,
+  LogOut,
+  Menu,
+  Settings,
+  User,
+  type LucideIcon,
+} from 'lucide-react';
+
 import { Logo } from '@/components/layout/logo';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { cn } from '@/lib/utils';
 
-type TopbarProps = {
+export type TopbarUser = {
+  fullName: string;
+  email: string;
+};
+
+export type TopbarProps = {
   onMenuToggle?: () => void;
+  menuOpen?: boolean;
+  user?: TopbarUser | null;
+  onSignOut?: () => void;
+};
+
+type UserMenuItem = {
+  label: string;
+  icon: LucideIcon;
+  href?: string;
+  onSelect?: () => void;
 };
 
 const dropdownVariants = {
-  hidden: { opacity: 0, y: -8, scale: 0.95 },
-  visible: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring' as const, stiffness: 300, damping: 25 } },
-  exit: { opacity: 0, y: -4, scale: 0.95, transition: { duration: 0.15 } },
+  hidden: { opacity: 0, y: -6, scale: 0.98 },
+  visible: { opacity: 1, y: 0, scale: 1 },
+  exit: { opacity: 0, y: -4, scale: 0.98 },
 };
 
-const itemVariants = {
-  hidden: { opacity: 0, x: -10 },
-  visible: { opacity: 1, x: 0, transition: { type: 'spring' as const, stiffness: 100, damping: 15 } },
-  exit: { opacity: 0, x: -5, transition: { duration: 0.1 } },
-};
+function getInitials(fullName: string): string {
+  const initials = fullName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('');
 
-function DropdownItem({
-  children,
-  delay,
-  onClick,
-  className,
+  return initials || 'A';
+}
+
+function UserMenuLink({
+  item,
+  onSelect,
 }: {
-  children: React.ReactNode;
-  delay: number;
-  onClick?: () => void;
-  className?: string;
+  item: UserMenuItem;
+  onSelect: () => void;
 }) {
+  const classes = cn(
+    'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-muted-foreground',
+    'transition-colors hover:bg-muted hover:text-foreground',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+  );
+  const Icon = item.icon;
+
+  if (item.href) {
+    return (
+      <Link href={item.href} onClick={onSelect} className={classes} role="menuitem">
+        <Icon className="size-4 shrink-0" aria-hidden="true" />
+        <span>{item.label}</span>
+      </Link>
+    );
+  }
+
   return (
-    <motion.button
-      variants={itemVariants}
-      initial="hidden"
-      animate="visible"
-      exit="exit"
-      transition={{ delay }}
-      onClick={onClick}
-      className={cn(
-        'w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors',
-        'hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
-        className,
-      )}
-      role="menuitem"
-    >
-      {children}
-    </motion.button>
+    <button type="button" onClick={onSelect} className={classes} role="menuitem">
+      <Icon className="size-4 shrink-0" aria-hidden="true" />
+      <span>{item.label}</span>
+    </button>
   );
 }
 
-function NotificationItem({
-  notification,
-  delay,
+function UserMenu({
+  user,
+  onSignOut,
 }: {
-  notification: { title: string; description: string; time: string; unread: boolean };
-  delay: number;
+  user?: TopbarUser | null;
+  onSignOut?: () => void;
 }) {
-  return (
-    <motion.div
-      variants={itemVariants}
-      initial="hidden"
-      animate="visible"
-      exit="exit"
-      transition={{ delay }}
-      className={cn(
-        'flex items-start gap-3 px-3 py-3 rounded-lg transition-colors',
-        notification.unread ? 'bg-primary/5' : 'hover:bg-muted/50',
-      )}
-      role="menuitem"
-    >
-      <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full', notification.unread ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground')}>
-        <Bell className="size-4" aria-hidden="true" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className={cn('text-sm font-medium truncate', notification.unread ? 'text-foreground' : 'text-muted-foreground')}>
-          {notification.title}
-        </p>
-        <p className="text-xs text-muted-foreground truncate">{notification.description}</p>
-        <p className="text-[11px] text-muted-foreground/70 mt-1">{notification.time}</p>
-      </div>
-      {notification.unread && (
-        <span className="flex h-2 w-2 shrink-0 mt-2 rounded-full bg-primary" aria-label="Unread" />
-      )}
-    </motion.div>
-  );
-}
-
-export function Topbar({ onMenuToggle }: TopbarProps) {
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const userMenuRef = useRef<HTMLDivElement>(null);
-  const notificationsRef = useRef<HTMLDivElement>(null);
-  const userButtonRef = useRef<HTMLButtonElement>(null);
-  const notificationsButtonRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
-        setUserMenuOpen(false);
-      }
-      if (notificationsRef.current && !notificationsRef.current.contains(event.target as Node)) {
-        setNotificationsOpen(false);
+    if (!open) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
       }
     }
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setUserMenuOpen(false);
-        setNotificationsOpen(false);
-      }
+      if (event.key === 'Escape') setOpen(false);
     }
 
+    document.addEventListener('pointerdown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, []);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
 
-  const userMenuItems = [
+  const items: UserMenuItem[] = [
     { label: 'Profile', href: '/settings', icon: User },
     { label: 'Settings', href: '/settings', icon: Settings },
-    { label: 'Sign out', action: 'signout', icon: LogOut },
+    ...(onSignOut
+      ? [{ label: 'Sign out', icon: LogOut, onSelect: onSignOut }]
+      : []),
   ];
 
-  const notificationItems = [
-    { title: 'Welcome to AiiKT', description: 'Get started with your new workspace', time: 'Just now', unread: true },
-    { title: 'AI Knowledge updated', description: 'New documents added to your project', time: '2 hours ago', unread: true },
-    { title: 'Chat history synced', description: 'Your conversations are now backed up', time: 'Yesterday', unread: false },
-  ];
+  const displayName = user?.fullName ?? 'Account';
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-border/50 bg-background/80 backdrop-blur-lg px-4 text-sm text-foreground sm:px-6 lg:px-8">
-      <div className="flex items-center gap-4">
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-label="User menu"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className={cn(
+          'flex h-9 items-center gap-2 rounded-lg pl-1 pr-1.5 text-sm text-foreground',
+          'transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2',
+          'focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+        )}
+      >
+        <span
+          className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-[11px] font-semibold text-primary"
+          aria-hidden="true"
+        >
+          {getInitials(displayName)}
+        </span>
+        <span className="hidden max-w-32 truncate font-medium sm:block">
+          {displayName}
+        </span>
+        <ChevronDown
+          className={cn(
+            'hidden size-3.5 text-muted-foreground transition-transform sm:block',
+            open && 'rotate-180',
+          )}
+          aria-hidden="true"
+        />
+      </button>
+
+      <AnimatePresence>
+        {open ? (
+          <m.div
+            role="menu"
+            aria-label="User menu"
+            variants={dropdownVariants}
+            initial={reduceMotion ? false : 'hidden'}
+            animate="visible"
+            exit="exit"
+            transition={{ duration: reduceMotion ? 0 : 0.15, ease: 'easeOut' }}
+            className={cn(
+              'absolute right-0 top-[calc(100%+0.5rem)] z-50 w-60 rounded-xl border border-border',
+              'bg-surface-elevated p-1.5 shadow-lg shadow-foreground/[0.04]',
+            )}
+          >
+            <div className="border-b border-border px-2.5 pb-2 pt-1.5">
+              <p className="truncate text-sm font-medium text-foreground">
+                {displayName}
+              </p>
+              <p className="truncate text-xs text-muted-foreground">
+                {user?.email ?? ''}
+              </p>
+            </div>
+            <ul className="pt-1.5" role="list">
+              {items.map((item) => (
+                <li key={item.label} role="none">
+                  <UserMenuLink
+                    item={item}
+                    onSelect={() => {
+                      item.onSelect?.();
+                      setOpen(false);
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          </m.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+export function Topbar({ onMenuToggle, menuOpen = false, user, onSignOut }: TopbarProps) {
+  return (
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-border/70 bg-background/90 px-4 backdrop-blur-md sm:px-5">
+      <div className="flex min-w-0 items-center gap-2">
         {onMenuToggle ? (
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
+          <button
+            type="button"
             onClick={onMenuToggle}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors md:hidden"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
             aria-label="Open navigation menu"
-            aria-expanded={false}
+            aria-expanded={menuOpen}
+            aria-controls="app-sidebar"
           >
             <Menu className="size-5" aria-hidden="true" />
-          </motion.button>
+          </button>
         ) : null}
-
-        <Link href="/" className="flex items-center gap-2" aria-label="AiiKT home">
+        <Link
+          href="/"
+          aria-label="AiiKT home"
+          className="flex min-w-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <Logo />
         </Link>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-2">
         <ThemeToggle />
-
-        <AnimatePresence>
-          {notificationsOpen && (
-            <motion.div
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              variants={dropdownVariants}
-              ref={notificationsRef}
-              className="absolute right-0 z-50 mt-2 w-80 min-w-[20rem] rounded-lg border border-border bg-surface-elevated shadow-lg p-2 dark:border-white/[.145]"
-              role="menu"
-              aria-label="Notifications"
-            >
-              <div className="flex items-center justify-between px-2 py-2">
-                <h3 className="font-semibold text-foreground">Notifications</h3>
-                <button className="text-xs text-muted-foreground hover:text-foreground">Mark all read</button>
-              </div>
-              <div className="max-h-64 overflow-y-auto">
-                {notificationItems.map((notification, index) => (
-                  <NotificationItem key={index} notification={notification} delay={index * 0.05} />
-                ))}
-              </div>
-              <Link
-                href="/notifications"
-                className="block w-full text-center px-3 py-2 text-sm text-primary hover:bg-primary/5 rounded-lg transition-colors"
-              >
-                View all notifications
-              </Link>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <motion.button
-          ref={notificationsButtonRef}
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          onClick={() => setNotificationsOpen((open) => !open)}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors relative"
-          aria-label="Notifications"
-          aria-expanded={notificationsOpen}
-          aria-haspopup="menu"
-        >
-          <Bell className="size-5" aria-hidden="true" />
-          <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-danger text-[10px] font-medium text-danger-foreground">
-            2
-          </span>
-        </motion.button>
-
-        <AnimatePresence>
-          {userMenuOpen && (
-            <motion.div
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              variants={dropdownVariants}
-              ref={userMenuRef}
-              className="absolute right-0 z-50 mt-2 w-56 min-w-[12rem] rounded-lg border border-border bg-surface-elevated shadow-lg p-1 dark:border-white/[.145]"
-              role="menu"
-              aria-label="User menu"
-            >
-              <div className="px-3 py-2 border-b border-border">
-                <p className="text-sm font-medium text-foreground truncate">Alex Johnson</p>
-                <p className="text-xs text-muted-foreground truncate">alex@aiikt.com</p>
-              </div>
-              {userMenuItems.map((item, index) => (
-                <DropdownItem
-                  key={index}
-                  delay={index * 0.05}
-                  onClick={() => {
-                    if (item.action === 'signout') {
-                      // Handle sign out
-                    } else if (item.href) {
-                      window.location.href = item.href;
-                    }
-                    setUserMenuOpen(false);
-                  }}
-                >
-                  <item.icon className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="flex-1 text-left">{item.label}</span>
-                </DropdownItem>
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <motion.button
-          ref={userButtonRef}
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          onClick={() => setUserMenuOpen((open) => !open)}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors hidden md:flex"
-          aria-label="User menu"
-          aria-expanded={userMenuOpen}
-          aria-haspopup="menu"
-        >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <User className="size-4" aria-hidden="true" />
-          </div>
-          <ChevronDown className="ml-1 size-4 text-muted-foreground" aria-hidden="true" />
-        </motion.button>
+        <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
+        <UserMenu user={user} onSignOut={onSignOut} />
       </div>
     </header>
   );

@@ -79,25 +79,20 @@ describe("Input", () => {
     expect(input).not.toHaveAttribute("aria-invalid");
   });
 
-  it("uses light theme text, background, and border tokens", () => {
+  it("uses semantic light and dark theme tokens", () => {
     render(<Input aria-label="Themed" />);
     const input = screen.getByLabelText("Themed");
 
     expect(input.className).toContain("bg-background");
     expect(input.className).toContain("text-foreground");
-    expect(input.className).toContain("border-black/[.08]");
+    expect(input.className).toContain("border-input");
   });
 
-  it("uses dark theme text, background, and border tokens", () => {
-    render(
-      <div className="dark">
-        <Input aria-label="Themed" />
-      </div>,
-    );
-    const input = screen.getByLabelText("Themed");
+  it("styles read-only fields distinctly", () => {
+    render(<Input label="Account ID" defaultValue="ACC-1024" readOnly />);
+    const input = screen.getByLabelText("Account ID");
 
-    expect(input.className).toContain("bg-background");
-    expect(input.className).toContain("text-foreground");
-    expect(input.className).toContain("dark:border-white/[.145]");
+    expect(input).toHaveAttribute("readonly");
+    expect(input.className).toContain("read-only:bg-muted/40");
   });
 });

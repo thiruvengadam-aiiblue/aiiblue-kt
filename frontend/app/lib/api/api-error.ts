@@ -5,6 +5,10 @@ interface ApiErrorResponse {
   message?: string;
 }
 
+export function isUnauthorizedError(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 401;
+}
+
 export function getApiErrorMessage(error: unknown): string {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
     const responseData = error.response?.data;

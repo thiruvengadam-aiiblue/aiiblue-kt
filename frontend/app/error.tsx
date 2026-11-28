@@ -5,7 +5,6 @@ import { useReducedMotion, m, type Variants } from 'framer-motion';
 import Link from 'next/link';
 import { Logo } from '@/components/layout/logo';
 import { Button } from '@/components/ui/button';
-import { AnimationProvider } from '@/components/ui/animation-provider';
 
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
@@ -40,13 +39,12 @@ export default function Error({
   }, [error]);
 
   return (
-    <AnimationProvider>
-      <m.div
-        variants={containerVariants}
-        initial={shouldReduceMotion ? false : 'hidden'}
-        animate="show"
-        className="flex flex-col items-center justify-center min-h-dvh gap-6 p-4 sm:p-6 lg:p-8"
-      >
+    <m.div
+      variants={containerVariants}
+      initial={shouldReduceMotion ? false : 'hidden'}
+      animate="show"
+      className="flex flex-col items-center justify-center min-h-dvh gap-6 p-4 sm:p-6 lg:p-8"
+    >
         <m.span
           variants={itemVariants}
           transition={{ delay: shouldReduceMotion ? 0 : 0.1 }}
@@ -83,7 +81,6 @@ export default function Error({
             Go to Dashboard
           </Link>
         </m.div>
-      </m.div>
-    </AnimationProvider>
+    </m.div>
   );
 }

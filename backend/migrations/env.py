@@ -1,3 +1,4 @@
+
 import asyncio
 from logging.config import fileConfig
 
@@ -9,30 +10,45 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 from app.core.config import get_settings
 from app.database.base import Base
 
-# Alembic Config object
+# Import all models so Alembic can discover their metadata.
+from app.modules.auth.sessions.models import Session
+from app.modules.projects.models import Project, ProjectFile
+from app.modules.users.models import ProjectMembership, User
+
+# Keep model imports available for Alembic metadata registration.
+__all__ = [
+    "Project",
+    "ProjectFile",
+    "ProjectMembership",
+    "Session",
+    "User",
+]
+
+# Alembic configuration.
 config = context.config
 
-# Interpret the config file for Python logging
+# Configure logging.
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Set the target metadata for autogenerate support
+# Register SQLAlchemy metadata.
 target_metadata = Base.metadata
 
-# Override the sqlalchemy.url from application settings
+# Load application database settings.
 settings = get_settings()
-config.set_main_option("sqlalchemy.url", settings.database_url)
+
+# Override sqlalchemy.url from application settings.
+# Escape '%' because Alembic uses ConfigParser interpolation.
+database_url = settings.database_url.replace("%", "%%")
+
+config.set_main_option("sqlalchemy.url", database_url)
 
 
 def run_migrations_offline() -> None:
-    """Run migrations in 'offline' mode.
+    """Run migrations without creating a database connection."""
 
-    This configures the context with just a URL
-    and not an Engine, though an Engine is acceptable
-    here as well.  By skipping the Engine creation
-    we don't even need a DBAPI to be available.
-    """
     url = config.get_main_option("sqlalchemy.url")
+
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -46,7 +62,8 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection: Connection) -> None:
-    """Run migrations with a given connection."""
+    """Run migrations using an existing database connection."""
+
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
@@ -58,21 +75,24 @@ def do_run_migrations(connection: Connection) -> None:
 
 
 async def run_async_migrations() -> None:
-    """Run migrations in 'online' mode with an async engine."""
+    """Create an async engine and run migrations."""
+
     connectable = async_engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
 
-    async with connectable.connect() as connection:
-        await connection.run_sync(do_run_migrations)
-
-    await connectable.dispose()
+    try:
+        async with connectable.connect() as connection:
+            await connection.run_sync(do_run_migrations)
+    finally:
+        await connectable.dispose()
 
 
 def run_migrations_online() -> None:
-    """Run migrations in 'online' mode."""
+    """Run migrations with a database connection."""
+
     asyncio.run(run_async_migrations())
 
 

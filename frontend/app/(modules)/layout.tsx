@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { AppShell } from '@/components/layout/app-shell';
+import { ProtectedAppShell } from '@/features/auth';
 
 export default function ModulesLayout({ children }: { children: ReactNode }) {
-  return <AppShell>{children}</AppShell>;
+  return <ProtectedAppShell>{children}</ProtectedAppShell>;
 }

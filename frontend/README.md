@@ -20,6 +20,14 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## API configuration
+
+The frontend reads the API base URL from `NEXT_PUBLIC_API_URL`. It defaults to `http://127.0.0.1:8000/api/v1` for local development.
+
+The CSRF header name comes from `NEXT_PUBLIC_CSRF_HEADER_NAME`. It defaults to `X-CSRF-Token`.
+
+Authentication uses HttpOnly cookies set by the API origin. Keep `withCredentials` enabled and allow the frontend origin in the backend CORS configuration.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

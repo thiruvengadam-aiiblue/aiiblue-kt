@@ -5,108 +5,110 @@ import {
   type ReactNode,
 } from "react";
 import type { LucideIcon } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 
-export interface InputProps extends ComponentPropsWithoutRef<"input"> {
+import {
+  FieldLabel,
+  FieldMessage,
+  formControlClasses,
+  invalidControlClasses,
+  joinDescribedBy,
+} from "../form/field";
+
+export type InputProps = Omit<ComponentPropsWithoutRef<"input">, "children"> & {
   label?: string;
   helperText?: string;
   error?: string;
   leftIcon?: LucideIcon;
   rightIcon?: LucideIcon;
-  children?: ReactNode;
-}
+  /** Interactive trailing control, such as a password visibility button. */
+  rightElement?: ReactNode;
+};
 
-export const Input = forwardRef<HTMLInputElement, InputProps>(
-  (
-    {
-      label,
-      helperText,
-      error,
-      leftIcon: LeftIcon,
-      rightIcon: RightIcon,
-      className,
-      id,
-      required,
-      disabled,
-      type = "text",
-      ...props
-    },
-    ref,
-  ) => {
-    const generatedId = useId();
-    const inputId = id ?? generatedId;
-    const messageId = `${inputId}-message`;
-    const hasMessage = Boolean(error) || Boolean(helperText);
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
+  {
+    label,
+    helperText,
+    error,
+    leftIcon: LeftIcon,
+    rightIcon: RightIcon,
+    rightElement,
+    className,
+    id,
+    required,
+    disabled,
+    readOnly,
+    type = "text",
+    "aria-describedby": describedBy,
+    ...props
+  },
+  ref,
+) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  const messageId = `${inputId}-message`;
+  const hasMessage = Boolean(error) || Boolean(helperText);
 
-    return (
-      <div className="flex w-full flex-col gap-1.5">
-        {label ? (
-          <label
-            htmlFor={inputId}
-            className="text-sm font-medium text-foreground"
-          >
-            {label}
-            {required ? (
-              <span className="ml-0.5 text-danger" aria-hidden="true">
-                *
-              </span>
-            ) : null}
-          </label>
+  return (
+    <div className="flex w-full flex-col gap-1.5">
+      {label ? (
+        <FieldLabel htmlFor={inputId} required={required}>
+          {label}
+        </FieldLabel>
+      ) : null}
+
+      <div className="relative">
+        {LeftIcon ? (
+          <LeftIcon
+            size={18}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
         ) : null}
 
-        <div className="relative">
-          {LeftIcon ? (
-            <LeftIcon
-              size={18}
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-            />
-          ) : null}
+        <input
+          {...props}
+          ref={ref}
+          id={inputId}
+          type={type}
+          required={required}
+          disabled={disabled}
+          readOnly={readOnly}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={joinDescribedBy(
+            describedBy,
+            hasMessage ? messageId : undefined,
+          )}
+          className={cn(
+            formControlClasses,
+            "h-10 px-3",
+            LeftIcon && "pl-10",
+            RightIcon && "pr-10",
+            rightElement && "pr-11",
+            error && invalidControlClasses,
+            className,
+          )}
+        />
 
-          <input
-            ref={ref}
-            id={inputId}
-            type={type}
-            required={required}
-            disabled={disabled}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={hasMessage ? messageId : undefined}
-            className={cn(
-              "h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
-              LeftIcon ? "pl-9" : "",
-              RightIcon ? "pr-9" : "",
-              error
-                ? "border-danger hover:border-danger focus-visible:ring-danger"
-                : "border-border hover:border-muted-foreground focus-visible:ring-ring",
-              className,
-            )}
-            {...props}
+        {RightIcon ? (
+          <RightIcon
+            size={18}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
           />
+        ) : null}
 
-          {RightIcon ? (
-            <RightIcon
-              size={18}
-              aria-hidden="true"
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-            />
-          ) : null}
-        </div>
-
-        {hasMessage ? (
-          <p
-            id={messageId}
-            role={error ? "alert" : undefined}
-            className={cn(
-              "text-sm",
-              error ? "text-danger" : "text-muted-foreground",
-            )}
-          >
-            {error ?? helperText}
-          </p>
+        {rightElement ? (
+          <div className="absolute inset-y-0 right-2 flex items-center">
+            {rightElement}
+          </div>
         ) : null}
       </div>
-    );
-  },
-);
+
+      <FieldMessage id={messageId} error={error} helperText={helperText} />
+    </div>
+  );
+});
 
 Input.displayName = "Input";

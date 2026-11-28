@@ -1,3 +1,1 @@
-export function Dashboard() {
-  return null;
-}
+export { Dashboard } from './components/dashboard';

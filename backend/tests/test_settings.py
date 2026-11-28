@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 import pytest
+from pydantic import ValidationError
 
 from app.core.config import Settings, get_settings
 
@@ -18,6 +21,51 @@ def test_settings_defaults():
     assert settings.database_pool_timeout == 30
 
 
+def test_session_ttl_defaults():
+    settings = Settings(
+        database_url="postgresql+asyncpg://user:pass@localhost:5432/test"
+    )
+    assert settings.session_ttl_value == 7
+    assert settings.session_ttl_unit.value == "days"
+    assert settings.session_ttl == timedelta(days=7)
+    assert settings.session_ttl_seconds == 604800
+
+
+@pytest.mark.parametrize(
+    ("value", "unit", "expected"),
+    [
+        (30, "minutes", timedelta(minutes=30)),
+        (12, "hours", timedelta(hours=12)),
+        (7, "days", timedelta(days=7)),
+    ],
+)
+def test_session_ttl_units(value, unit, expected):
+    settings = Settings(
+        database_url="postgresql+asyncpg://user:pass@localhost:5432/test",
+        session_ttl_value=value,
+        session_ttl_unit=unit,
+    )
+    assert settings.session_ttl == expected
+    assert settings.session_ttl_seconds == int(expected.total_seconds())
+
+
+@pytest.mark.parametrize("value", [0, -1])
+def test_session_ttl_value_must_be_positive(value):
+    with pytest.raises(ValidationError):
+        Settings(
+            database_url="postgresql+asyncpg://user:pass@localhost:5432/test",
+            session_ttl_value=value,
+        )
+
+
+def test_invalid_session_ttl_unit_rejected():
+    with pytest.raises(ValidationError):
+        Settings(
+            database_url="postgresql+asyncpg://user:pass@localhost:5432/test",
+            session_ttl_unit="weeks",
+        )
+
+
 def test_settings_custom_values():
     """Test that Settings accepts custom values."""
     settings = Settings(
@@ -26,11 +74,37 @@ def test_settings_custom_values():
         debug=True,
         database_url="postgresql+asyncpg://user:pass@localhost:5432/custom",
         log_level="DEBUG",
+        auth_secret_key="test-secret-key-with-at-least-32-characters",
+        session_cookie_secure=True,
     )
     assert settings.app_name == "Custom Backend"
     assert settings.environment == "production"
     assert settings.debug is True
     assert settings.log_level == "DEBUG"
+    assert settings.is_production is True
+
+
+def test_production_requires_secure_auth_configuration():
+    with pytest.raises(ValueError):
+        Settings(
+            environment="production",
+            database_url="postgresql+asyncpg://user:pass@localhost:5432/custom",
+        )
+
+    with pytest.raises(ValueError):
+        Settings(
+            environment="production",
+            database_url="postgresql+asyncpg://user:pass@localhost:5432/custom",
+            auth_secret_key="test-secret-key-with-at-least-32-characters",
+        )
+
+
+def test_wildcard_cors_origin_rejected():
+    with pytest.raises(ValueError):
+        Settings(
+            database_url="postgresql+asyncpg://user:pass@localhost:5432/test",
+            cors_origins="*",
+        )
 
 
 def test_get_settings_cached():
